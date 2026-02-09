@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Teleprompter Online</title>
+
+<style>
+:root {
+  --bg-color: #000000;
+  --text-color: #ffffff;
+  --font-size: 48px;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-color);
+  color: var(--text-color);
+  font-family: Arial, Helvetica, sans-serif;
+  overflow: hidden;
+}
+
+#controls {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  background: #111;
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  z-index: 10;
+}
+
+#controls label {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  color: #ccc;
+}
+
+button {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+#editor-toolbar button {
+  font-weight: bold;
+}
+
+#editor {
+  margin-top: 120px;
+  padding: 40px;
+  font-size: var(--font-size);
+  line-height: 1.4;
+  min-height: 200vh;
+  outline: none;
+}
+
+.mirror {
+  transform: scaleX(-1);
+}
+
+.hidden {
+  display: none;
+}
+
+#timer {
+  position: fixed;
+  bottom: 10px;
+  right: 20px;
+  font-size: 18px;
+  background: rgba(0,0,0,0.6);
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="controls">
+
+  <label>Fundo
+    <input type="color" id="bgColor">
+  </label>
+
+  <label>Fonte
+    <input type="color" id="textColor">
+  </label>
+
+  <label>Tamanho
+    <input type="range" min="20" max="100" value="48" id="fontSize">
+  </label>
+
+  <label>Velocidade
+    <input type="range" min="0" max="5" step="0.1" value="1" id="speed">
+  </label>
+
+  <label>Modo
+    <select id="scrollMode">
+      <option value="auto">Automático</option>
+      <option value="manual">Manual</option>
+    </select>
+  </label>
+
+  <button id="start">▶ Iniciar</button>
+  <button id="pause">⏸ Pausar</button>
+  <button id="mirror">🪞 Espelho</button>
+  <button id="fullscreen">⛶ Tela Cheia</button>
+  <button id="hideControls">👁 Ocultar</button>
+
+  <div id="editor-toolbar">
+    <button onclick="cmd('bold')">B</button>
+    <button onclick="cmd('italic')">I</button>
+    <button onclick="cmd('underline')">U</button>
+    <button onclick="cmd('insertOrderedList')">1.</button>
+    <button onclick="cmd('insertUnorderedList')">•</button>
+    <input type="color" onchange="cmdColor(this.value)">
+  </div>
+
+</div>
+
+<div id="editor" contenteditable="true">
+Digite ou cole seu texto aqui.<br><br>
+Você pode usar <b>negrito</b>, <i>itálico</i>, listas e <span style="color:red;">cores diferentes</span>.
+</div>
+
+<div id="timer">00:00</div>
+
+<script>
+let interval;
+let seconds = 0;
+let scrolling = false;
+
+const editor = document.getElementById("editor");
+
+document.getElementById("bgColor").oninput = e =>
+  document.body.style.background = e.target.value;
+
+document.getElementById("textColor").oninput = e =>
+  editor.style.color = e.target.value;
+
+document.getElementById("fontSize").oninput = e =>
+  editor.style.fontSize = e.target.value + "px";
+
+document.getElementById("start").onclick = () => {
+  if (document.getElementById("scrollMode").value === "auto") {
+    scrolling = true;
+    autoScroll();
+  }
+};
+
+document.getElementById("pause").onclick = () => scrolling = false;
+
+document.getElementById("mirror").onclick = () =>
+  editor.classList.toggle("mirror");
+
+document.getElementById("hideControls").onclick = () =>
+  document.getElementById("controls").classList.toggle("hidden");
+
+document.getElementById("fullscreen").onclick = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+};
+
+function autoScroll() {
+  if (!scrolling) return;
+  window.scrollBy(0, document.getElementById("speed").value);
+  requestAnimationFrame(autoScroll);
+}
+
+function cmd(command) {
+  document.execCommand(command, false, null);
+}
+
+function cmdColor(color) {
+  document.execCommand("foreColor", false, color);
+}
+
+// Manual scroll
+document.addEventListener("keydown", e => {
+  if (document.getElementById("scrollMode").value === "manual") {
+    if (e.key === "ArrowDown") window.scrollBy(0, 20);
+    if (e.key === "ArrowUp") window.scrollBy(0, -20);
+  }
+  if (e.code === "Space") {
+    scrolling = !scrolling;
+    if (scrolling) autoScroll();
+    e.preventDefault();
+  }
+});
+
+// Timer
+setInterval(() => {
+  seconds++;
+  let m = String(Math.floor(seconds / 60)).padStart(2, "0");
+  let s = String(seconds % 60).padStart(2, "0");
+  document.getElementById("timer").innerText = `${m}:${s}`;
+}, 1000);
+</script>
+
+</body>
+</html>
